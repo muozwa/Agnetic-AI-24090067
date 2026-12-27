@@ -1,3 +1,13 @@
+## Tugas Praktikum (YUSUF | 24090067  | 5C)
+- [Praktikum 1](praktikum-1/README.md)
+- [Praktikum 2](praktikum-2/README.md)
+- [Praktikum 3](praktikum-3/README.md)
+
+Catatan: pengujian lokal memakai Groq (`openai/gpt-oss-120b`).
+
+
+
+
 # LibFlow AI — Perpustakaan Universitas Harkat Negeri
 
 Aplikasi **Agentic AI** pengelolaan **Buku** & **Ruang Rapat** menggunakan **DeepSeek (SumoPod)**, **LangGraph**, **MCP**, **Pydantic v2**, **FastAPI**, **SQLite**, dan **ReportLab PDF**.

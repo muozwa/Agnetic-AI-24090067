@@ -44,6 +44,14 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "list_my_loans",
+            "description": "Tampilkan daftar buku yang sedang dipinjam mahasiswa beserta kode transaksi dan tanggal jatuh tempo.",
+            "parameters": MemberStatusInput.model_json_schema(),
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "search_books",
             "description": "Cari katalog buku perpustakaan beserta stok tersedia dan lokasi rak.",
             "parameters": SearchBooksInput.model_json_schema(),
@@ -141,6 +149,12 @@ def _dispatch_tool(
             args = MemberStatusInput.model_validate(parsed_json)
             data = library_service.get_member(args.nim)
             result = data or {"error": f"Anggota NIM {args.nim} tidak ditemukan."}
+
+        elif name == "list_my_loans":
+            MemberStatusInput.model_validate(parsed_json)
+            # Pakai NIM sesi, bukan NIM dari model, agar pinjaman orang lain tidak terbaca.
+            loans = [l for l in library_service.list_loans(state["nim"]) if l["status"] == "ACTIVE"]
+            result = {"loans": loans, "total": len(loans)}
 
         elif name == "search_books":
             args = SearchBooksInput.model_validate(parsed_json)

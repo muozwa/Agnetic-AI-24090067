@@ -34,6 +34,12 @@ def get_member_status(nim: str) -> dict:
 
 
 @mcp.tool()
+def list_my_loans(nim: str) -> list[dict]:
+    """Tampilkan daftar pinjaman buku yang masih aktif milik anggota."""
+    return [l for l in library_service.list_loans(nim) if l["status"] == "ACTIVE"]
+
+
+@mcp.tool()
 def borrow_book(nim: str, book_id: str) -> dict:
     """Pinjamkan buku kepada anggota aktif tanpa denda dan terbitkan PDF bukti pinjam."""
     return library_service.borrow_book(nim=nim, book_id=book_id)

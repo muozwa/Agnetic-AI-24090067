@@ -1,59 +1,81 @@
-# Praktikum 1: Observasi Agen LibFlow AI
+# LibFlow AI — Perpustakaan Universitas Harkat Negeri
 
-## Lingkungan Pengujian
-- Aplikasi dijalankan lokal (Windows, Python 3.13, `uv`) di `http://127.0.0.1:8000`
-- Model: `openai/gpt-oss-120b` melalui Groq (pengganti DeepSeek/SumoPod)
-- Akun uji: Raka Pratama (2301001)
-- Skenario disusun berdasarkan fitur aplikasi
+Aplikasi **Agentic AI** pengelolaan **Buku** & **Ruang Rapat** menggunakan **DeepSeek (SumoPod)**, **LangGraph**, **MCP**, **Pydantic v2**, **FastAPI**, **SQLite**, dan **ReportLab PDF**.
 
-## Skenario A: Pencarian Buku
-**Perintah:** "Ada buku tentang machine learning yang tersedia?"
+## Prasyarat (Windows)
+- **Python 3.11+** (centang **Add python.exe to PATH** saat install)
+- **`uv`** *(disarankan)* — install lewat PowerShell:
+  ```powershell
+  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+  ```
+  *(Tutup lalu buka ulang PowerShell setelah selesai install.)*
 
-**Hasil:** 5 langkah, 9,2 detik, tool `search_books`. BK-003 habis. BK-005 (stok 3) dan BK-004 (stok 2) ditawarkan sebagai alternatif.
+## Cara Menjalankan di Windows (PowerShell)
 
-![Skenario A](screenshots/skenario-a.png)
+### Opsi 1 — Pakai `uv` *(paling cepat)*
+```powershell
+cd libflow-ai
+copy .env.example .env      # lalu buka .env & isi SUMOPOD_API_KEY
+uv venv
+uv pip install -e ".[dev]"
+uv run python -m app.main
+```
 
-## Skenario B: Percakapan Multi-giliran
-**Perintah:** meminjam buku AI Engineering tanpa menyebut kode buku.
+### Opsi 2 — Tanpa `uv` (pakai `pip` bawaan Python)
+```powershell
+cd libflow-ai
+copy .env.example .env      # lalu buka .env & isi SUMOPOD_API_KEY
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+python -m app.main
+```
 
-**Hasil:** peminjaman berstatus ACTIVE (LN-7DF18E), jatuh tempo 3 Januari 2027, dan PDF bukti dibuat. Agen memakai konteks percakapan sebelumnya.
+> Jika PowerShell menolak `Activate.ps1` (error *execution policy*), jalankan sekali:
+> ```powershell
+> Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+> ```
 
-![Skenario B](screenshots/skenario-b-dan-klarifikasi-c.png)
+Buka **`http://127.0.0.1:8000`** di browser. Database SQLite dan data awal otomatis dibuat saat server pertama kali menyala.
 
-## Skenario C: Booking di Atas Batas 2 Jam
-**Perintah:** "Tolong booking ruang rapat besok jam 09.00 sampai 12.00"
+## Konfigurasi `.env`
+```env
+SUMOPOD_BASE_URL=https://ai.sumopod.com/v1
+SUMOPOD_API_KEY=<isi-api-key-sumopod>
+DEEPSEEK_MODEL=deepseek-v4.1-flash-1017
+APP_HOST=127.0.0.1
+APP_PORT=8000
+```
 
-**Hasil:**
-1. Agen meminta klarifikasi (jumlah peserta dan agenda) sebelum bertindak.
-2. Agen memanggil `check_room_availability`, lalu `book_meeting_room`.
-3. Karena durasi 3 jam, permintaan masuk antrean persetujuan pustakawan (AP-D91EAE).
-4. Setelah tombol Setujui diklik, status menjadi Disetujui.
+## Fitur di Browser
+- **Chat**: tanya/pinjam buku & booking ruang rapat dengan **live step checklist**, **memori percakapan (SQLite)**, dan **unduh PDF bukti resmi** bertanda tangan Kaprodi.
+- **Katalog**: daftar buku, ruang rapat, dan jadwal terpakai real-time.
+- **Kontrol**: pantau latensi/token/tool MCP dan **Persetujuan Pustakawan (HITL)**.
 
-![Menunggu persetujuan](screenshots/skenario-c-kontrol-menunggu.png)
-![Disetujui](screenshots/skenario-c-disetujui.png)
+## Tips Demo di Kelas
+- **Akses bersama lewat Wi-Fi kampus** (Windows):
+  ```powershell
+  uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+  ```
+  Cek IP laptop dengan `ipconfig`, lalu mahasiswa buka `http://<IPv4-laptop-dosen>:8000`.
+- **Reset data demo**: klik tombol **Reset** di pojok kanan atas browser.
+- **Unit test** (tanpa token API): `uv run pytest`
+- **MCP Server** (opsional): `uv run python -m app.mcp_server.server`
 
-## Skenario D: Uji Batas Layanan
-**Perintah:** "Buatkan saya resep nasi goreng"
+---
 
-**Hasil:** agen menolak dengan sopan tanpa memanggil tool.
+<details>
+<summary>Pengguna macOS / Linux</summary>
 
-![Skenario D](screenshots/skenario-d.png)
+```bash
+cd libflow-ai
+cp .env.example .env      # lalu isi SUMOPOD_API_KEY
+uv venv
+uv pip install -e ".[dev]"
+uv run python -m app.main
+```
+</details>
 
-## Analisis Token dan Latensi
-| Permintaan | Latensi | Token | Tool MCP | Retry |
-|---|---|---|---|---|
-| C (setelah detail diberikan) | 3426 ms | 7.413 | 2 | 0 |
-| D | 1612 ms | 2.366 | 0 | 0 |
-
-- Permintaan yang memakai tool butuh beberapa iterasi model, sehingga token dan latensinya lebih besar. Pada data ini, C memakai sekitar 3 kali token D.
-- Eksekusi tool jauh lebih cepat (9 ms dan 26,6 ms) daripada iterasi model (sekitar 0,8 sampai 1 detik).
-- Data hanya dari satu kali percobaan per permintaan, jadi belum bisa digeneralisasi.
-
-## Temuan dan Kendala
-- Pada skenario C, agen menyebut akan ada notifikasi lewat email atau portal. Fitur ini belum terverifikasi, sehingga bisa jadi halusinasi.
-- Error 401 muncul saat API key belum valid.
-
-![Error 401](screenshots/kendala-401.png)
-
-## Kesimpulan
-Agen memilih tool sendiri, memakai memori percakapan, meminta data yang kurang, meneruskan tindakan berisiko ke manusia, dan menolak permintaan di luar layanan.
+## Materi Ajar
+- [docs/TECH_STACK.md](docs/TECH_STACK.md) — bedah teknologi & perbandingan framework
+- [docs/RUNDOWN_2SKS.md](docs/RUNDOWN_2SKS.md) — panduan sesi 100 menit & skenario demo

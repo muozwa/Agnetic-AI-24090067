@@ -1,4 +1,22 @@
+from datetime import date, timedelta
+
 from app.config import get_settings
+
+MAX_BOOKING_DAYS_AHEAD = 7
+
+
+def validate_booking_date(booking_date: str, today: date | None = None) -> str:
+    """Mengembalikan pesan penolakan, atau string kosong bila tanggal valid."""
+    today = today or date.today()
+    try:
+        target = date.fromisoformat(booking_date)
+    except ValueError:
+        return f"Format tanggal '{booking_date}' tidak valid, gunakan YYYY-MM-DD."
+    if target < today:
+        return "Tanggal booking sudah lewat."
+    if target > today + timedelta(days=MAX_BOOKING_DAYS_AHEAD):
+        return f"Booking maksimal {MAX_BOOKING_DAYS_AHEAD} hari ke depan."
+    return ""
 
 
 def evaluate_borrow_guardrail(member: dict, book: dict) -> tuple[bool, str]:

@@ -8,6 +8,7 @@ Seluruh tool ini berbagi lapisan bisnis yang sama dengan LangGraph Agent (`libra
 sehingga bisa dihubungkan pula ke klien MCP lain seperti Claude Desktop, Cursor, atau IDE AI.
 """
 from mcp.server.mcpserver import MCPServer
+from app.agent.guardrails import validate_booking_date
 from app.db.seed import seed_db
 from app.services import library_service
 
@@ -74,6 +75,8 @@ def book_meeting_room(
     purpose: str,
 ) -> dict:
     """Booking ruang rapat dan terbitkan PDF surat bukti booking resmi."""
+    if error := validate_booking_date(booking_date):
+        return {"error": "BUSINESS_RULE", "message": error}
     return library_service.book_room(
         nim=nim,
         room_id=room_id,

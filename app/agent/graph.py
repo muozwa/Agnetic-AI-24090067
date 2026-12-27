@@ -5,7 +5,7 @@ from typing import Any, Callable
 from langgraph.graph import END, StateGraph
 from pydantic import ValidationError
 
-from app.agent.guardrails import evaluate_booking_guardrail, evaluate_borrow_guardrail
+from app.agent.guardrails import evaluate_booking_guardrail, evaluate_borrow_guardrail, validate_booking_date
 from app.agent.llm import get_llm_client, get_model_name
 from app.agent.retriever import PolicyRetriever
 from app.agent.schemas import (
@@ -217,6 +217,8 @@ def _dispatch_tool(
 
         elif name == "check_room_availability":
             args = CheckRoomInput.model_validate(parsed_json)
+            if error := validate_booking_date(args.booking_date):
+                raise library_service.BusinessRuleError(error)
             result = _run_with_retry(
                 lambda: library_service.check_room_availability(
                     booking_date=args.booking_date,
@@ -231,6 +233,8 @@ def _dispatch_tool(
 
         elif name == "book_meeting_room":
             args = BookRoomInput.model_validate(parsed_json)
+            if error := validate_booking_date(args.booking_date):
+                raise library_service.BusinessRuleError(error)
             member = library_service.get_member(args.nim)
             if not member:
                 raise library_service.BusinessRuleError(f"Anggota NIM {args.nim} tidak ditemukan.")
